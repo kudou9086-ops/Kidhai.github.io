@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>คิดเงินคืนแม่ค้า</title>
+<style>
+:root{color-scheme:light;--bg:#f6f7fb;--card:#fff;--text:#1d2433;--muted:#6b7385;--accent:#2f6fed;--ok:#0f9d58;--line:#e3e6ef;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#12151c;--card:#1b2030;--text:#eef1f8;--muted:#9aa3b8;--accent:#6b9bff;--ok:#4fd08a;--line:#2b3247}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#12151c;--card:#1b2030;--text:#eef1f8;--muted:#9aa3b8;--accent:#6b9bff;--ok:#4fd08a;--line:#2b3247}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Sarabun","Noto Sans Thai",system-ui,sans-serif;padding:16px}
+.wrap{max-width:460px;margin:0 auto}
+h1{font-size:1.35rem;margin:8px 0 4px}
+p.sub{margin:0 0 16px;color:var(--muted);font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:.9rem;color:var(--muted);margin-bottom:6px}
+input{width:100%;font:inherit;font-size:1.6rem;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--text)}
+input:focus{outline:none;border-color:var(--accent)}
+.row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:.95rem}
+.row span:first-child{color:var(--muted)}
+.row:last-of-type{border-bottom:none}
+.final{background:var(--accent);color:#fff;border-radius:14px;padding:14px 16px;margin-top:12px;text-align:center}
+.final small{display:block;opacity:.9;font-size:.85rem}
+.final b{font-size:2rem}
+.btns{display:flex;gap:8px;margin-top:12px}
+button{flex:1;font:inherit;padding:11px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
+button.primary{background:var(--ok);border-color:var(--ok);color:#fff}
+.hist .item{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:.92rem}
+.hist .total{display:flex;justify-content:space-between;padding-top:10px;font-weight:700}
+.empty{color:var(--muted);font-size:.9rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🧮 คิดเงินคืนแม่ค้า</h1>
+  <p class="sub">สูตร: ยอดขาย − (ยอดขาย × 15 ÷ 120)</p>
+
+  <div class="card">
+    <label for="amt">จำนวนเงินที่ขายได้ (บาท)</label>
+    <input id="amt" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00" autofocus>
+
+    <div class="row"><span>ยอดขาย × 15</span><b id="r1">0.00</b></div>
+    <div class="row"><span>÷ 120 (ส่วนที่หัก)</span><b id="r2">0.00</b></div>
+    <div class="row"><span>ยอดขาย − ส่วนที่หัก</span><b id="r3">0.00</b></div>
+
+    <div class="final"><small>เงินที่ต้องคืนแม่ค้า</small><b id="out">0.00</b> <span>บาท</span></div>
+
+    <div class="btns">
+      <button class="primary" id="add">+ บันทึกรายการ</button>
+      <button id="clr">ล้างค่า</button>
+    </div>
+  </div>
+
+  <div class="card hist">
+    <b>รายการที่บันทึก</b>
+    <div id="list" class="empty" style="margin-top:8px">ยังไม่มีรายการ</div>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+let items=[];
+function calc(){
+  const s=parseFloat($('amt').value)||0;
+  const m=s*15, d=m/120, net=s-d;
+  $('r1').textContent=fmt(m);
+  $('r2').textContent=fmt(d);
+  $('r3').textContent=fmt(net);
+  $('out').textContent=fmt(net);
+  return {s,d,net};
+}
+function render(){
+  const el=$('list');
+  if(!items.length){el.className='empty';el.textContent='ยังไม่มีรายการ';return;}
+  el.className='';
+  let tS=0,tN=0;
+  el.innerHTML=items.map((i,k)=>{tS+=i.s;tN+=i.net;
+    return `<div class="item"><span>${k+1}. ขาย ${fmt(i.s)}</span><b>คืน ${fmt(i.net)}</b></div>`}).join('')
+   +`<div class="total"><span>รวมคืนทั้งหมด</span><span>${fmt(tN)} บาท</span></div>`
+   +`<div class="btns"><button id="reset">ล้างรายการ</button></div>`;
+  $('reset').onclick=()=>{items=[];render();};
+}
+$('amt').addEventListener('input',calc);
+$('add').onclick=()=>{const c=calc();if(c.s>0){items.push(c);render();$('amt').value='';calc();$('amt').focus();}};
+$('clr').onclick=()=>{$('amt').value='';calc();$('amt').focus();};
+$('amt').addEventListener('keydown',e=>{if(e.key==='Enter')$('add').click();});
+calc();
+</script>
+</body>
+</html>
